@@ -1,67 +1,99 @@
-const c=document.getElementById('world'),ctx=c.getContext('2d');
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=1600,H=1200,T=32;
+const player={x:790,y:760,dir:'down',moving:false,frame:0,hp:100};
+const npc={x:900,y:650,name:'Mira'};
 const dialog=document.getElementById('dialog'),speaker=document.getElementById('speaker'),message=document.getElementById('message'),choices=document.getElementById('choices');
-const player={x:365,y:310,r:11,speed:2.5};
-const npc={x:545,y:245,name:'Mira',color:'#e8a6b7'};
-let keys={},active=false,step=0,hasQuest=false,questDone=false,berries=0;
-const trees=[[70,80],[130,55],[205,92],[680,80],[740,125],[690,180],[90,400],[160,420],[735,400],[620,60],[260,65]];
-function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
-function circle(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-function draw(){
- ctx.clearRect(0,0,800,480);
- // grass clearing and forest
- rect(0,0,800,480,'#294638');
- // distant sea and cliff edge
- rect(0,0,800,125,'#d87555');
- rect(0,0,800,92,'#f3a45f');
- for(let i=0;i<18;i++){ctx.strokeStyle='rgba(255,220,160,.22)';ctx.beginPath();ctx.moveTo(i*50,75+(i%3)*8);ctx.lineTo(i*50+35,75+(i%3)*8);ctx.stroke()}
- // cliff rim
- rect(0,116,800,12,'#8a674e');rect(0,128,800,352,'#31503d');
- // path
- ctx.fillStyle='#80664b';ctx.beginPath();ctx.moveTo(310,480);ctx.lineTo(440,480);ctx.lineTo(570,220);ctx.lineTo(480,210);ctx.closePath();ctx.fill();
- // trees
- for(const [x,y] of trees){rect(x-4,y+8,8,25,'#68462e');circle(x,y,21,'#183a2d');circle(x-10,y-8,14,'#24503a')}
- // hut
- rect(585,115,145,85,'#755037');ctx.fillStyle='#493326';ctx.beginPath();ctx.moveTo(570,120);ctx.lineTo(655,65);ctx.lineTo(745,120);ctx.closePath();ctx.fill();
- rect(635,148,28,52,'#38291f');rect(680,137,24,20,'#e9a45c');rect(680,137,24,20,'rgba(255,190,90,.35)');
- // campfire
- circle(395,230,25,'#6e5944');circle(395,230,17,'#332c26');
- ctx.strokeStyle='#9a5d32';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(380,238);ctx.lineTo(410,220);ctx.moveTo(380,220);ctx.lineTo(410,239);ctx.stroke();
- circle(395,218,10,'#ff9a35');circle(395,216,5,'#ffe18b');
- // log seat
- rect(285,326,130,13,'#68452e');circle(285,332,7,'#9a7048');circle(415,332,7,'#9a7048');
- // NPC
- circle(npc.x,npc.y+12,9,'#17241e');circle(npc.x,npc.y,10,npc.color);rect(npc.x-7,npc.y+9,14,18,'#a65b76');
- // player
- circle(player.x,player.y+11,9,'#17241e');circle(player.x,player.y,10,'#e9c19b');rect(player.x-8,player.y+8,16,20,'#526c91');
- // prompt
- let d=Math.hypot(player.x-npc.x,player.y-npc.y);
- if(d<55){ctx.fillStyle='#fff2cf';ctx.font='bold 14px sans-serif';ctx.fillText('E · Bicara',npc.x-35,npc.y-24)}
- ctx.fillStyle='rgba(15,22,20,.65)';ctx.fillRect(12,438,260,28);ctx.fillStyle='#f5ead7';ctx.font='13px sans-serif';ctx.fillText('Pondok Tebing · Senja Hari',22,457);
- requestAnimationFrame(draw);
+const keys={};let active=false,hasQuest=false,questDone=false,berries=0,coins=25,lastTime=0,anim=0;
+const bushes=[{x:560,y:510},{x:1160,y:500},{x:1260,y:850},{x:480,y:930},{x:1040,y:1030}];
+const trees=[];
+for(let y=100;y<H-80;y+=95)for(let x=90;x<W-80;x+=105){if(Math.abs(x-800)>250||Math.abs(y-700)>220){if(((x*7+y*3)%5)!==0)trees.push({x:x+((y%3)*13),y:y+((x%4)*9)})}}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function tile(x,y,c){rect(x,y,T,T,c)}
+function drawTree(x,y){ // chunky pixel canopy with trunk + highlights
+ rect(x-5,y+14,11,23,'#62432e');rect(x-9,y+18,18,5,'#795238');
+ rect(x-22,y-8,44,30,'#174333');rect(x-16,y-20,32,24,'#20543b');rect(x-8,y-27,19,16,'#286344');
+ rect(x-17,y-9,9,8,'#34734a');rect(x+8,y+2,8,7,'#123b30');rect(x-3,y+29,7,4,'#4b3929');
 }
-function show(name,text,opts=[]){active=true;dialog.style.display='block';speaker.textContent=name;message.textContent=text;choices.innerHTML='';opts.forEach(o=>{let b=document.createElement('button');b.textContent=o.label;b.onclick=o.fn;choices.appendChild(b)})}
+function drawHouse(x,y){ // cottage
+ rect(x,y+32,150,95,'#936345');rect(x+13,y+47,124,80,'#b17a4f');
+ rect(x-12,y+24,174,20,'#553b2d');rect(x+8,y-10,140,40,'#67452f');rect(x+27,y-25,105,22,'#80563a');
+ rect(x+63,y+77,29,50,'#382b25');rect(x+112,y+59,22,22,'#f5c477');rect(x+116,y+63,14,14,'#ffe0a0');
+}
+function drawBush(b){rect(b.x-15,b.y,30,18,'#376b43');rect(b.x-10,b.y-7,20,13,'#4b824b');rect(b.x-7,b.y+3,5,5,'#e34f50');rect(b.x+5,b.y-1,5,5,'#e34f50');rect(b.x+1,b.y+7,5,5,'#f47b61')}
+function drawPerson(x,y,type,frame=0){ // detailed tiny 16-bit adventurer/NPC
+ const bob=frame?Math.sin(anim/110)*2:0;y+=bob;
+ // shadow
+ rect(x-12,y+24,25,5,'#15251f88');
+ if(type==='player'){
+  // boots, cloak, body, arms
+  rect(x-9,y+17,7,8,'#49352d');rect(x+3,y+17,7,8,'#49352d');
+  rect(x-10,y+2,20,18,'#426b9a');rect(x-14,y+5,5,12,'#d3a77c');rect(x+9,y+5,5,12,'#d3a77c');
+  rect(x-8,y-1,16,7,'#d8e0e3');rect(x-7,y-13,14,14,'#d8aa82');rect(x-8,y-17,16,6,'#513b2d');rect(x-10,y-14,4,8,'#513b2d');
+  rect(x-4,y-7,2,2,'#30251f');rect(x+3,y-7,2,2,'#30251f');rect(x-7,y-20,14,4,'#b7c9d0');
+ }else{
+  rect(x-8,y+17,7,8,'#533a32');rect(x+2,y+17,7,8,'#533a32');
+  rect(x-10,y+1,20,18,'#a95f79');rect(x-14,y+5,5,11,'#e2b18c');rect(x+9,y+5,5,11,'#e2b18c');
+  rect(x-8,y-13,16,15,'#edc09a');rect(x-10,y-18,20,8,'#8d4d58');rect(x-12,y-12,5,13,'#8d4d58');rect(x+7,y-12,5,13,'#8d4d58');
+  rect(x-4,y-7,2,2,'#382823');rect(x+3,y-7,2,2,'#382823');rect(x-9,y-20,18,4,'#d9a66e');
+ }
+}
+function drawWorld(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const camX=Math.max(0,Math.min(W-canvas.width,player.x-canvas.width/2));
+ const camY=Math.max(0,Math.min(H-canvas.height,player.y-canvas.height/2));
+ ctx.save();ctx.translate(-Math.floor(camX),-Math.floor(camY));
+ // grass checker tiles
+ for(let y=0;y<H;y+=T)for(let x=0;x<W;x+=T)tile(x,y,((x/T+y/T)%2?'#315a42':'#355f45'));
+ // patches of flowers and grass
+ for(let i=0;i<170;i++){let x=(i*197+83)%W,y=(i*113+57)%H;rect(x,y,3,3,i%3?'#668653':'#d1b76b')}
+ // pond
+ rect(1120,160,330,220,'#254c58');rect(1140,180,290,180,'#367184');rect(1160,195,80,5,'#78a6a0');rect(1300,310,95,5,'#78a6a0');
+ // winding paths
+ ctx.fillStyle='#9a7955';ctx.beginPath();ctx.moveTo(700,1200);ctx.lineTo(860,1200);ctx.lineTo(900,830);ctx.lineTo(1010,690);ctx.lineTo(940,610);ctx.lineTo(760,750);ctx.lineTo(620,900);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#b08a61';ctx.fillRect(850,680,210,38);ctx.fillRect(985,675,30,110);
+ // bridge
+ rect(1110,250,150,28,'#80583a');for(let x=1120;x<1250;x+=24)rect(x,245,4,38,'#c0925c');
+ // trees
+ trees.forEach(t=>drawTree(t.x,t.y));
+ // cottages/camp
+ drawHouse(1020,430);drawHouse(270,700);
+ // campfire
+ rect(700,660,42,8,'#77523a');rect(710,650,24,8,'#a76b3c');rect(714,638,15,15,'#e87935');rect(718,630,8,12,'#ffd16d');
+ // berry bushes
+ bushes.forEach(drawBush);
+ // NPC and player
+ drawPerson(npc.x,npc.y,'npc',1);drawPerson(player.x,player.y,'player',player.moving?1:0);
+ if(Math.hypot(player.x-npc.x,player.y-npc.y)<65){rect(npc.x-28,npc.y-52,56,19,'#17251f');ctx.fillStyle='#ffe5a5';ctx.font='bold 13px monospace';ctx.fillText('E BICARA',npc.x-25,npc.y-38)}
+ bushes.forEach(b=>{if(Math.hypot(player.x-b.x,player.y-b.y)<55){ctx.fillStyle='#fff0c7';ctx.font='bold 12px monospace';ctx.fillText('E AMBIL',b.x-25,b.y-20)}});
+ ctx.restore();
+ document.getElementById('location').textContent=player.y<400?'Tepi Danau':player.x<500?'Hutan Barat':player.y>900?'Jalur Selatan':'Desa Tepi Tebing';
+}
+function render(){drawWorld();requestAnimationFrame(render)}
+function show(name,text,opts=[]){active=true;dialog.style.display='block';speaker.textContent=name||'INFO';message.textContent=text;choices.innerHTML='';opts.forEach(o=>{let b=document.createElement('button');b.textContent=o.label;b.onclick=o.fn;choices.appendChild(b)})}
 function closeDialog(){active=false;dialog.style.display='none'}
+function collect(){
+ if(!hasQuest){show('INFO','Semak ini memiliki beberapa buah beri merah. Mira mungkin membutuhkannya.');return}
+ let b=bushes.find(b=>Math.hypot(player.x-b.x,player.y-b.y)<58);
+ if(!b){show('INFO','Dekati semak beri yang terlihat di sekitar hutan.');return}
+ bushes.splice(bushes.indexOf(b),1);berries++;
+ if(berries>=3){hasQuest=false;questDone=true;coins+=15;document.getElementById('coins').textContent=coins;document.getElementById('questTag').textContent='✓ Misi selesai';show('Mira','Kamu berhasil! Terima kasih sudah mengumpulkan tiga beri merah. Ini 15 koin untukmu!',[{label:'Sama-sama',fn:closeDialog}])}
+ else{document.getElementById('questTag').textContent=`Beri merah ${berries}/3`;show('INFO',`Kamu menemukan beri merah (${berries}/3). Cari semak lainnya!`,[{label:'Lanjut',fn:closeDialog}])}
+}
 function talk(){
  if(active){closeDialog();return}
- if(Math.hypot(player.x-npc.x,player.y-npc.y)>58){show('','Tidak ada siapa-siapa di dekatmu. Dekati Mira dulu.');return}
- if(!hasQuest&&!questDone){
- show('Mira','Hei, petualang! Aku Mira, pengelana yang tersesat saat mencari tanaman obat. Boleh minta bantuan?',[
- {label:'Tentu. Apa yang kamu cari?',fn:()=>show('Mira','Aku butuh 3 buah beri merah dari semak di tepi hutan. Semaknya tumbuh di dekat pepohonan.',[{label:'Aku carikan.',fn:()=>{hasQuest=true;show('Mira','Terima kasih! Cari semak kecil berwarna merah di sekitar pepohonan. (Untuk demo, tekan tombol Cari beri.)',[{label:'Mengerti',fn:closeDialog},{label:'Cari beri',fn:collect}])}}])},
- {label:'Maaf, belum bisa.',fn:()=>show('Mira','Tidak apa-apa. Aku akan menunggu di sini.',[{label:'Baik',fn:closeDialog}])}
- ]);return}
- if(hasQuest&&!questDone){show('Mira',`Kamu sudah menemukan ${berries}/3 beri merah?`,[{label:'Cari beri',fn:collect},{label:'Nanti dulu',fn:closeDialog}]);return}
- show('Mira','Terima kasih sudah membantuku! Kalau beristirahat, api unggun di sana cukup hangat. Semoga kita bertemu lagi.',[{label:'Sampai nanti',fn:closeDialog}]);
+ if(Math.hypot(player.x-npc.x,player.y-npc.y)>65){let b=bushes.find(b=>Math.hypot(player.x-b.x,player.y-b.y)<58);if(b){collect();return}show('INFO','Tidak ada siapa-siapa di dekatmu. Jelajahi map dan dekati Mira.');return}
+ if(!hasQuest&&!questDone){show('Mira','Hei, petualang! Aku Mira. Aku sedang mencari tanaman obat. Bisa bantu mengumpulkan 3 buah beri merah dari semak di sekitar hutan?',[
+ {label:'Tentu, aku bantu.',fn:()=>{hasQuest=true;document.getElementById('questTag').textContent='Misi: beri merah 0/3';show('Mira','Terima kasih! Cari semak dengan buah merah. Dekati semak lalu tekan E atau tombol AKSI.',[{label:'Mengerti',fn:closeDialog}])}},
+ {label:'Maaf, nanti dulu.',fn:()=>show('Mira','Tidak apa-apa. Aku akan menunggu di sini.',[{label:'Baik',fn:closeDialog}])}]);return}
+ if(hasQuest){show('Mira',`Bagaimana pencariannya? Beri merah terkumpul ${berries}/3.`,[{label:'Mengerti',fn:closeDialog}]);return}
+ show('Mira','Terima kasih atas bantuanmu! Istirahatlah di dekat api unggun. Dunia ini masih luas untuk dijelajahi.',[{label:'Sampai nanti',fn:closeDialog}]);
 }
-function collect(){
- if(!hasQuest){show('','Kamu belum menerima permintaan Mira.',[{label:'Oke',fn:closeDialog}]);return}
- berries=Math.min(3,berries+1);
- if(berries>=3){hasQuest=false;questDone=true;document.getElementById('stats').innerHTML='❤️ HP 100/100 · ⭐ Lv. 1<br>🪙 40 koin';show('Mira','Wah, lengkap! Ini hadiah 15 koin untukmu. Terima kasih banyak!',[{label:'Sama-sama',fn:closeDialog}])}
- else show('','Kamu menemukan 1 beri merah. ('+berries+'/3)',[{label:'Lanjut',fn:closeDialog}]);
-}
-function move(dx,dy){if(active)return;player.x=Math.max(18,Math.min(782,player.x+dx));player.y=Math.max(150,Math.min(425,player.y+dy))}
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='e')talk();if(k==='escape')closeDialog()});
+function interact(){if(active){closeDialog();return}if(Math.hypot(player.x-npc.x,player.y-npc.y)<65){talk();return}collect()}
+function move(dx,dy){if(active)return;let nx=Math.max(28,Math.min(W-28,player.x+dx)),ny=Math.max(35,Math.min(H-30,player.y+dy));player.x=nx;player.y=ny;player.moving=true;if(Math.abs(dx)>Math.abs(dy))player.dir=dx<0?'left':'right';else if(dy)player.dir=dy<0?'up':'down';}
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='e')interact();if(k===' '){interact()}if(k==='escape')closeDialog()});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function loopMove(){if(keys['w']||keys['arrowup'])move(0,-player.speed);if(keys['s']||keys['arrowdown'])move(0,player.speed);if(keys['a']||keys['arrowleft'])move(-player.speed,0);if(keys['d']||keys['arrowright'])move(player.speed,0);requestAnimationFrame(loopMove)}
-document.querySelectorAll('[data-move]').forEach(b=>{let dir=b.dataset.move,delta={up:[0,-5],down:[0,5],left:[-5,0],right:[5,0]}[dir];let timer; b.addEventListener('pointerdown',e=>{e.preventDefault();move(...delta);timer=setInterval(()=>move(...delta),45)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(timer)))});
-document.getElementById('talk').onclick=talk;document.getElementById('close').onclick=closeDialog;
-draw();loopMove();
+function loop(t){let dt=Math.min(32,t-lastTime||16);lastTime=t;anim+=dt;player.moving=false;let s=2.8*dt/16;if(keys.w||keys.arrowup)move(0,-s);if(keys.s||keys.arrowdown)move(0,s);if(keys.a||keys.arrowleft)move(-s,0);if(keys.d||keys.arrowright)move(s,0);requestAnimationFrame(loop)}
+document.querySelectorAll('[data-move]').forEach(btn=>{let delta={up:[0,-5],down:[0,5],left:[-5,0],right:[5,0]}[btn.dataset.move],timer;btn.addEventListener('pointerdown',e=>{e.preventDefault();move(...delta);timer=setInterval(()=>move(...delta),45)});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearInterval(timer)))});
+document.getElementById('talk').onclick=interact;document.getElementById('action').onclick=interact;
+render();requestAnimationFrame(loop);

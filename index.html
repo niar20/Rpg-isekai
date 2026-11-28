@@ -3,23 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17251f">
 <title>Sang Legenda di Ujung Dunia</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<div id="game">
-<header><h1>🌅 Sang Legenda di Ujung Dunia</h1><div id="stats">❤️ HP 100/100 · ⭐ Lv. 1<br>🪙 25 koin</div></header>
-<canvas id="world" width="800" height="480" aria-label="Dunia RPG 2D"></canvas>
-<div id="hint">Jelajahi sekitar pondok. Dekati NPC lalu tekan <b>E</b> untuk berbicara. Gunakan WASD / tombol panah untuk bergerak.</div>
-<div id="dialog"><div id="speaker">NPC</div><div id="message"></div><div id="choices"></div></div>
-<div id="controls">
-  <div class="pad">
-    <span></span><button data-move="up">▲</button><span></span>
-    <button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button>
-  </div>
-  <div class="actions"><button id="talk">Bicara<br>E</button><button id="close">Lanjut</button></div>
-</div>
-</div>
-<script src="/game.js"></script>
-</body>
-</html>
+<main id="game">
+  <header>
+    <div class="brand"><span class="sun">✦</span><div><h1>Sang Legenda</h1><small>DI UJUNG DUNIA</small></div></div>
+    <div id="stats"><span>♥ 100/100</span><span>★ Lv. 1</span><span>● <b id="coins">25</b></span></div>
+  </header>
+  <section class="screen">
+    <canvas id="world" width="640" height="400" aria-label="Dunia RPG pixel art"></canvas>
+    <div class="location" id="location">Pondok Tebing · Senja</div>
+    <div class="quest-tag" id="questTag">✦ Jelajahi dunia</div>
+  </section>
+  <p id="hint">Jelajahi desa. Dekati Mira atau semak beri, lalu tekan <b>E</b>.</p>
+  <section id="dialog" aria-live="polite">
+    <div class="dialog-top"><b id="speaker">Mira</b><span>✦</span></div>
+    <div id="message"></div><div id="choices"></div>
+  </section>
+  <nav id="controls" aria-label="Kontrol game">
+    <div class="pad">
+      <span></span><button data-move="up">▲</button><span></span>
+      <button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button>
+    </div>
+    <div class="actions"><button id="talk">BICARA <small>E</small></button><button id="action">AKSI <small>SPACE</small></button></div>
+  </nav>
+  <footer>WASD / tombol arah untuk bergerak · E untuk interaksi</footer>
+</main>
+<script src="./game.js"></script>
+</body></html>
