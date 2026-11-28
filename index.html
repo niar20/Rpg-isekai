@@ -4,33 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#17251f">
-<title>Sang Legenda di Ujung Dunia</title>
-<link rel="stylesheet" href="./style.css">
+<title>Sang Legenda — Reinkarnasi</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="game">
-  <header>
-    <div class="brand"><span class="sun">✦</span><div><h1>Sang Legenda</h1><small>DI UJUNG DUNIA</small></div></div>
-    <div id="stats"><span>♥ 100/100</span><span>★ Lv. 1</span><span>● <b id="coins">25</b></span></div>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><div class="crest">✦</div><div><b>SANG LEGENDA</b><small>REINKARNASI DI DUNIA LAIN</small></div></div>
+    <div class="heroStats"><div class="level">Lv.<b id="level">1</b></div><div class="hp"><span>HP</span><div class="bar"><i id="hpbar"></i></div><b id="hptext">100/100</b></div><div class="gold">◉ <b id="gold">40</b></div></div>
   </header>
-  <section class="screen">
-    <canvas id="world" width="640" height="400" aria-label="Dunia RPG pixel art"></canvas>
-    <div class="location" id="location">Pondok Tebing · Senja</div>
-    <div class="quest-tag" id="questTag">✦ Jelajahi dunia</div>
-  </section>
-  <p id="hint">Jelajahi desa. Dekati Mira atau semak beri, lalu tekan <b>E</b>.</p>
-  <section id="dialog" aria-live="polite">
-    <div class="dialog-top"><b id="speaker">Mira</b><span>✦</span></div>
-    <div id="message"></div><div id="choices"></div>
-  </section>
-  <nav id="controls" aria-label="Kontrol game">
-    <div class="pad">
-      <span></span><button data-move="up">▲</button><span></span>
-      <button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button>
-    </div>
-    <div class="actions"><button id="talk">BICARA <small>E</small></button><button id="action">AKSI <small>SPACE</small></button></div>
-  </nav>
-  <footer>WASD / tombol arah untuk bergerak · E untuk interaksi</footer>
-</main>
-<script src="./game.js"></script>
+  <main>
+    <section class="sceneWrap">
+      <canvas id="world" width="960" height="600"></canvas>
+      <div class="location">🌿 DESA AWAL · DATARAN HIJAU</div>
+      <div class="quest"><small>QUEST UTAMA</small><b id="questTitle">Temukan jalan hidup baru</b><span id="questDesc">Bicaralah dengan petualang di dekat alun-alun.</span></div>
+      <div class="toast" id="toast"></div>
+    </section>
+    <section class="bottom">
+      <div class="storyline"><b id="speaker">Suara misterius</b><p id="story">Kau terbangun di padang rumput asing. Ingatan kehidupan lamamu masih utuh…</p><button id="nextStory">LANJUTKAN ▸</button></div>
+      <div class="controls">
+        <div class="joystick"><div class="joyBase" id="joyBase"><div class="joyKnob" id="joyKnob"></div></div><small>GERAK</small></div>
+        <div class="actionGroup">
+          <button class="skill" id="shopBtn"><span>▣</span><small>ONLINE<br>SHOP</small></button>
+          <button class="skill" id="talkBtn"><span>✦</span><small>BICARA</small></button>
+          <button class="attack" id="attackBtn"><span>⚔</span><small>ATTACK</small></button>
+        </div>
+      </div>
+      <div class="quickbar"><button id="bagBtn">🎒 TAS</button><button id="mapBtn">🗺 PETA</button><span>Joystick untuk bergerak · BICARA untuk interaksi · ATTACK untuk menyerang</span></div>
+    </section>
+  </main>
+</div>
+<div class="modal" id="modal"><div class="panel"><button class="x" id="closeModal">×</button><h2 id="modalTitle">ONLINE SHOP</h2><p id="modalText"></p><div id="modalContent"></div></div></div>
+<script src="game.js"></script>
 </body></html>

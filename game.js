@@ -1,99 +1,40 @@
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
-ctx.imageSmoothingEnabled=false;
-const W=1600,H=1200,T=32;
-const player={x:790,y:760,dir:'down',moving:false,frame:0,hp:100};
-const npc={x:900,y:650,name:'Mira'};
-const dialog=document.getElementById('dialog'),speaker=document.getElementById('speaker'),message=document.getElementById('message'),choices=document.getElementById('choices');
-const keys={};let active=false,hasQuest=false,questDone=false,berries=0,coins=25,lastTime=0,anim=0;
-const bushes=[{x:560,y:510},{x:1160,y:500},{x:1260,y:850},{x:480,y:930},{x:1040,y:1030}];
-const trees=[];
-for(let y=100;y<H-80;y+=95)for(let x=90;x<W-80;x+=105){if(Math.abs(x-800)>250||Math.abs(y-700)>220){if(((x*7+y*3)%5)!==0)trees.push({x:x+((y%3)*13),y:y+((x%4)*9)})}}
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
-function tile(x,y,c){rect(x,y,T,T,c)}
-function drawTree(x,y){ // chunky pixel canopy with trunk + highlights
- rect(x-5,y+14,11,23,'#62432e');rect(x-9,y+18,18,5,'#795238');
- rect(x-22,y-8,44,30,'#174333');rect(x-16,y-20,32,24,'#20543b');rect(x-8,y-27,19,16,'#286344');
- rect(x-17,y-9,9,8,'#34734a');rect(x+8,y+2,8,7,'#123b30');rect(x-3,y+29,7,4,'#4b3929');
-}
-function drawHouse(x,y){ // cottage
- rect(x,y+32,150,95,'#936345');rect(x+13,y+47,124,80,'#b17a4f');
- rect(x-12,y+24,174,20,'#553b2d');rect(x+8,y-10,140,40,'#67452f');rect(x+27,y-25,105,22,'#80563a');
- rect(x+63,y+77,29,50,'#382b25');rect(x+112,y+59,22,22,'#f5c477');rect(x+116,y+63,14,14,'#ffe0a0');
-}
-function drawBush(b){rect(b.x-15,b.y,30,18,'#376b43');rect(b.x-10,b.y-7,20,13,'#4b824b');rect(b.x-7,b.y+3,5,5,'#e34f50');rect(b.x+5,b.y-1,5,5,'#e34f50');rect(b.x+1,b.y+7,5,5,'#f47b61')}
-function drawPerson(x,y,type,frame=0){ // detailed tiny 16-bit adventurer/NPC
- const bob=frame?Math.sin(anim/110)*2:0;y+=bob;
- // shadow
- rect(x-12,y+24,25,5,'#15251f88');
- if(type==='player'){
-  // boots, cloak, body, arms
-  rect(x-9,y+17,7,8,'#49352d');rect(x+3,y+17,7,8,'#49352d');
-  rect(x-10,y+2,20,18,'#426b9a');rect(x-14,y+5,5,12,'#d3a77c');rect(x+9,y+5,5,12,'#d3a77c');
-  rect(x-8,y-1,16,7,'#d8e0e3');rect(x-7,y-13,14,14,'#d8aa82');rect(x-8,y-17,16,6,'#513b2d');rect(x-10,y-14,4,8,'#513b2d');
-  rect(x-4,y-7,2,2,'#30251f');rect(x+3,y-7,2,2,'#30251f');rect(x-7,y-20,14,4,'#b7c9d0');
- }else{
-  rect(x-8,y+17,7,8,'#533a32');rect(x+2,y+17,7,8,'#533a32');
-  rect(x-10,y+1,20,18,'#a95f79');rect(x-14,y+5,5,11,'#e2b18c');rect(x+9,y+5,5,11,'#e2b18c');
-  rect(x-8,y-13,16,15,'#edc09a');rect(x-10,y-18,20,8,'#8d4d58');rect(x-12,y-12,5,13,'#8d4d58');rect(x+7,y-12,5,13,'#8d4d58');
-  rect(x-4,y-7,2,2,'#382823');rect(x+3,y-7,2,2,'#382823');rect(x-9,y-20,18,4,'#d9a66e');
- }
-}
-function drawWorld(){
- ctx.clearRect(0,0,canvas.width,canvas.height);
- const camX=Math.max(0,Math.min(W-canvas.width,player.x-canvas.width/2));
- const camY=Math.max(0,Math.min(H-canvas.height,player.y-canvas.height/2));
- ctx.save();ctx.translate(-Math.floor(camX),-Math.floor(camY));
- // grass checker tiles
- for(let y=0;y<H;y+=T)for(let x=0;x<W;x+=T)tile(x,y,((x/T+y/T)%2?'#315a42':'#355f45'));
- // patches of flowers and grass
- for(let i=0;i<170;i++){let x=(i*197+83)%W,y=(i*113+57)%H;rect(x,y,3,3,i%3?'#668653':'#d1b76b')}
- // pond
- rect(1120,160,330,220,'#254c58');rect(1140,180,290,180,'#367184');rect(1160,195,80,5,'#78a6a0');rect(1300,310,95,5,'#78a6a0');
- // winding paths
- ctx.fillStyle='#9a7955';ctx.beginPath();ctx.moveTo(700,1200);ctx.lineTo(860,1200);ctx.lineTo(900,830);ctx.lineTo(1010,690);ctx.lineTo(940,610);ctx.lineTo(760,750);ctx.lineTo(620,900);ctx.closePath();ctx.fill();
- ctx.fillStyle='#b08a61';ctx.fillRect(850,680,210,38);ctx.fillRect(985,675,30,110);
- // bridge
- rect(1110,250,150,28,'#80583a');for(let x=1120;x<1250;x+=24)rect(x,245,4,38,'#c0925c');
- // trees
- trees.forEach(t=>drawTree(t.x,t.y));
- // cottages/camp
- drawHouse(1020,430);drawHouse(270,700);
- // campfire
- rect(700,660,42,8,'#77523a');rect(710,650,24,8,'#a76b3c');rect(714,638,15,15,'#e87935');rect(718,630,8,12,'#ffd16d');
- // berry bushes
- bushes.forEach(drawBush);
- // NPC and player
- drawPerson(npc.x,npc.y,'npc',1);drawPerson(player.x,player.y,'player',player.moving?1:0);
- if(Math.hypot(player.x-npc.x,player.y-npc.y)<65){rect(npc.x-28,npc.y-52,56,19,'#17251f');ctx.fillStyle='#ffe5a5';ctx.font='bold 13px monospace';ctx.fillText('E BICARA',npc.x-25,npc.y-38)}
- bushes.forEach(b=>{if(Math.hypot(player.x-b.x,player.y-b.y)<55){ctx.fillStyle='#fff0c7';ctx.font='bold 12px monospace';ctx.fillText('E AMBIL',b.x-25,b.y-20)}});
- ctx.restore();
- document.getElementById('location').textContent=player.y<400?'Tepi Danau':player.x<500?'Hutan Barat':player.y>900?'Jalur Selatan':'Desa Tepi Tebing';
-}
-function render(){drawWorld();requestAnimationFrame(render)}
-function show(name,text,opts=[]){active=true;dialog.style.display='block';speaker.textContent=name||'INFO';message.textContent=text;choices.innerHTML='';opts.forEach(o=>{let b=document.createElement('button');b.textContent=o.label;b.onclick=o.fn;choices.appendChild(b)})}
-function closeDialog(){active=false;dialog.style.display='none'}
-function collect(){
- if(!hasQuest){show('INFO','Semak ini memiliki beberapa buah beri merah. Mira mungkin membutuhkannya.');return}
- let b=bushes.find(b=>Math.hypot(player.x-b.x,player.y-b.y)<58);
- if(!b){show('INFO','Dekati semak beri yang terlihat di sekitar hutan.');return}
- bushes.splice(bushes.indexOf(b),1);berries++;
- if(berries>=3){hasQuest=false;questDone=true;coins+=15;document.getElementById('coins').textContent=coins;document.getElementById('questTag').textContent='✓ Misi selesai';show('Mira','Kamu berhasil! Terima kasih sudah mengumpulkan tiga beri merah. Ini 15 koin untukmu!',[{label:'Sama-sama',fn:closeDialog}])}
- else{document.getElementById('questTag').textContent=`Beri merah ${berries}/3`;show('INFO',`Kamu menemukan beri merah (${berries}/3). Cari semak lainnya!`,[{label:'Lanjut',fn:closeDialog}])}
-}
-function talk(){
- if(active){closeDialog();return}
- if(Math.hypot(player.x-npc.x,player.y-npc.y)>65){let b=bushes.find(b=>Math.hypot(player.x-b.x,player.y-b.y)<58);if(b){collect();return}show('INFO','Tidak ada siapa-siapa di dekatmu. Jelajahi map dan dekati Mira.');return}
- if(!hasQuest&&!questDone){show('Mira','Hei, petualang! Aku Mira. Aku sedang mencari tanaman obat. Bisa bantu mengumpulkan 3 buah beri merah dari semak di sekitar hutan?',[
- {label:'Tentu, aku bantu.',fn:()=>{hasQuest=true;document.getElementById('questTag').textContent='Misi: beri merah 0/3';show('Mira','Terima kasih! Cari semak dengan buah merah. Dekati semak lalu tekan E atau tombol AKSI.',[{label:'Mengerti',fn:closeDialog}])}},
- {label:'Maaf, nanti dulu.',fn:()=>show('Mira','Tidak apa-apa. Aku akan menunggu di sini.',[{label:'Baik',fn:closeDialog}])}]);return}
- if(hasQuest){show('Mira',`Bagaimana pencariannya? Beri merah terkumpul ${berries}/3.`,[{label:'Mengerti',fn:closeDialog}]);return}
- show('Mira','Terima kasih atas bantuanmu! Istirahatlah di dekat api unggun. Dunia ini masih luas untuk dijelajahi.',[{label:'Sampai nanti',fn:closeDialog}]);
-}
-function interact(){if(active){closeDialog();return}if(Math.hypot(player.x-npc.x,player.y-npc.y)<65){talk();return}collect()}
-function move(dx,dy){if(active)return;let nx=Math.max(28,Math.min(W-28,player.x+dx)),ny=Math.max(35,Math.min(H-30,player.y+dy));player.x=nx;player.y=ny;player.moving=true;if(Math.abs(dx)>Math.abs(dy))player.dir=dx<0?'left':'right';else if(dy)player.dir=dy<0?'up':'down';}
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='e')interact();if(k===' '){interact()}if(k==='escape')closeDialog()});
-window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function loop(t){let dt=Math.min(32,t-lastTime||16);lastTime=t;anim+=dt;player.moving=false;let s=2.8*dt/16;if(keys.w||keys.arrowup)move(0,-s);if(keys.s||keys.arrowdown)move(0,s);if(keys.a||keys.arrowleft)move(-s,0);if(keys.d||keys.arrowright)move(s,0);requestAnimationFrame(loop)}
-document.querySelectorAll('[data-move]').forEach(btn=>{let delta={up:[0,-5],down:[0,5],left:[-5,0],right:[5,0]}[btn.dataset.move],timer;btn.addEventListener('pointerdown',e=>{e.preventDefault();move(...delta);timer=setInterval(()=>move(...delta),45)});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearInterval(timer)))});
-document.getElementById('talk').onclick=interact;document.getElementById('action').onclick=interact;
-render();requestAnimationFrame(loop);
+const W=960,H=600;let player={x:470,y:340,hp:100,level:1,gold:40},dir={x:0,y:0},last=0,storyStep=0,metNpc=false,shopUsed=false,quest=0;
+const npc={x:600,y:315,name:'Lina'};let monsters=[{x:760,y:210,hp:3,alive:true},{x:820,y:365,hp:3,alive:true}];
+const trees=[[90,140],[160,90],[260,150],[830,100],[900,180],[100,440],[220,500],[870,470],[740,520],[350,90],[520,95]];
+const buildings=[{x:420,y:105,w:150,h:110,c:'#9a6842',roof:'#593c2e'},{x:135,y:300,w:120,h:92,c:'#9b7048',roof:'#60432e'},{x:700,y:410,w:140,h:100,c:'#8a603e',roof:'#52382c'}];
+function iso(x,y){return{x:(x-y)*.82+480,y:(x+y)*.43+40}}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>{let q=iso(p[0],p[1]);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.closePath();ctx.fill()}
+function tile(x,y,color){let p=iso(x,y);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+42,p.y+22);ctx.lineTo(p.x,p.y+44);ctx.lineTo(p.x-42,p.y+22);ctx.closePath();ctx.fill()}
+function drawTree(x,y){let p=iso(x,y);ctx.fillStyle='#503b2b';ctx.fillRect(p.x-5,p.y-12,10,27);ctx.fillStyle='#173e30';ctx.fillRect(p.x-23,p.y-38,46,30);ctx.fillStyle='#276044';ctx.fillRect(p.x-17,p.y-47,34,23);ctx.fillStyle='#47794b';ctx.fillRect(p.x-8,p.y-48,13,8)}
+function house(b){let p=iso(b.x,b.y);ctx.fillStyle='#0005';ctx.fillRect(p.x-4,p.y+30,b.w+10,12);ctx.fillStyle=b.c;ctx.fillRect(p.x,p.y-b.h/2,b.w,b.h/2);ctx.fillStyle=b.roof;ctx.beginPath();ctx.moveTo(p.x-15,p.y-b.h/2);ctx.lineTo(p.x+b.w/2,p.y-b.h/2-48);ctx.lineTo(p.x+b.w+15,p.y-b.h/2);ctx.closePath();ctx.fill();ctx.fillStyle='#34251f';ctx.fillRect(p.x+b.w*.43,p.y-35,27,35);ctx.fillStyle='#f6d27d';ctx.fillRect(p.x+b.w*.72,p.y-55,19,18)}
+function person(x,y,color,hero=false){let p=iso(x,y);ctx.fillStyle='#0006';ctx.fillRect(p.x-12,p.y+17,25,6);ctx.fillStyle='#d8ae8b';ctx.fillRect(p.x-8,p.y-16,16,17);ctx.fillStyle=hero?'#365c91':color;ctx.fillRect(p.x-12,p.y,24,24);ctx.fillStyle='#252323';ctx.fillRect(p.x-5,p.y-9,3,3);ctx.fillRect(p.x+3,p.y-9,3,3);ctx.fillStyle='#30261f';ctx.fillRect(p.x-9,p.y-19,18,6);if(hero){ctx.fillStyle='#d6c7a3';ctx.fillRect(p.x-14,p.y+22,10,8);ctx.fillRect(p.x+4,p.y+22,10,8)}}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#315b42';ctx.fillRect(0,0,W,H);
+for(let y=0;y<12;y++)for(let x=0;x<18;x++){let p=iso(x*58,y*58);ctx.fillStyle=(x+y)%2?'#356447':'#315d43';ctx.fillRect(p.x-25,p.y-13,50,26)}
+// roads
+poly([[0,390],[0,470],[390,470],[570,260],[520,230],[340,390]],'#96764e');poly([[390,470],[455,470],[560,330],[525,315]],'#a7895c');
+trees.forEach(t=>drawTree(...t));buildings.forEach(house);
+let camp=iso(330,300);ctx.fillStyle='#594633';ctx.fillRect(camp.x-20,camp.y-5,40,9);ctx.fillStyle='#f59a3d';ctx.fillRect(camp.x-8,camp.y-22,16,18);ctx.fillStyle='#ffe29a';ctx.fillRect(camp.x-4,camp.y-18,8,10);
+person(npc.x,npc.y,'#c66b91');person(player.x,player.y,'#416a9d',true);
+monsters.forEach(m=>{if(!m.alive)return;let p=iso(m.x,m.y);ctx.fillStyle='#20352b';ctx.fillRect(p.x-15,p.y-12,30,25);ctx.fillStyle='#8fbd67';ctx.fillRect(p.x-11,p.y-20,22,12);ctx.fillStyle='#f8df9a';ctx.fillRect(p.x-7,p.y-12,4,4);ctx.fillRect(p.x+4,p.y-12,4,4)});
+let pp=iso(player.x,player.y);ctx.strokeStyle='#ffe19b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(pp.x,pp.y+16,22,8,0,0,Math.PI*2);ctx.stroke();requestAnimationFrame(draw)}
+function update(){let mag=Math.hypot(dir.x,dir.y)||1;player.x=Math.max(30,Math.min(900,player.x+dir.x/mag*2.3));player.y=Math.max(30,Math.min(560,player.y+dir.y/mag*2.3));}
+setInterval(update,16);draw();
+const $=id=>document.getElementById(id);
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function story(speaker,text){$('speaker').textContent=speaker;$('story').textContent=text}
+const intro=[['Suara misterius','Kau terbangun di padang rumput asing. Kehidupan lamamu telah berakhir… tetapi takdir memberimu kesempatan kedua.'],['Dewi Elysia','Maaf atas kesalahanku memanggilmu. Sebagai kompensasi, kau memperoleh skill unik: ONLINE SHOP.'],['Sistem','Skill Online Shop aktif. Kau dapat membeli barang dari dunia asal menggunakan koin dunia ini.'],['Catatan petualang','Desa ini adalah tempat awal para petualang. Temui Lina untuk mendapatkan petunjuk menuju Guild.']];
+$('nextStory').onclick=()=>{storyStep=Math.min(storyStep+1,intro.length-1);story(...intro[storyStep]);if(storyStep===3){$('questTitle').textContent='Temui Lina';$('questDesc').textContent='Dekati gadis di alun-alun dan tekan BICARA.'}};
+function openModal(title,text,html){$('modalTitle').textContent=title;$('modalText').textContent=text;$('modalContent').innerHTML=html;$('modal').classList.add('open')}
+$('closeModal').onclick=()=>$('modal').classList.remove('open');
+$('shopBtn').onclick=()=>openModal('✦ ONLINE SHOP','Katalog dari dunia asal. Pembelian demo menggunakan koin dalam game.','<button data-buy="potion">Potion HP — 8 koin</button><button data-buy="bread">Roti — 3 koin</button><button data-buy="sword">Pedang besi — 25 koin</button>');
+$('modalContent').onclick=e=>{let b=e.target.closest('[data-buy]');if(!b)return;let cost={potion:8,bread:3,sword:25}[b.dataset.buy];if(player.gold<cost){toast('Koin belum cukup!');return}player.gold-=cost;$('gold').textContent=player.gold;toast('Barang berhasil dibeli!');$('modal').classList.remove('open')};
+$('talkBtn').onclick=()=>{if(Math.hypot(player.x-npc.x,player.y-npc.y)>100){toast('Dekati Lina dulu!');return}metNpc=true;story('Lina, petualang pemula','Kau pendatang baru? Guild ada di sebelah timur desa. Kalau ingin menjadi petualang, daftarkan dirimu di sana.');$('questTitle').textContent='Pergi ke Guild';$('questDesc').textContent='Cari bangunan Guild di sisi timur desa.';toast('Quest diperbarui!')};
+$('attackBtn').onclick=()=>{let target=monsters.find(m=>m.alive&&Math.hypot(m.x-player.x,m.y-player.y)<105);if(!target){toast('Tidak ada monster dalam jangkauan!');return}target.hp--;if(target.hp<=0){target.alive=false;player.gold+=5;$('gold').textContent=player.gold;toast('Monster dikalahkan! +5 koin')}else toast('Serangan mengenai monster!')};
+$('bagBtn').onclick=()=>openModal('🎒 TAS','Perlengkapan petualang','<p>Belum ada barang di tas. Coba gunakan Online Shop untuk membeli perlengkapan.</p>');
+$('mapBtn').onclick=()=>toast('Kamu berada di Desa Awal.');
+// virtual joystick
+const base=$('joyBase'),knob=$('joyKnob');let active=false;
+function joy(e){let r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=32,len=Math.hypot(dx,dy)||1,k=Math.min(max,len);dir.x=dx/len*(k/max);dir.y=dy/len*(k/max);knob.style.transform=`translate(${dir.x*max}px,${dir.y*max}px)`}
+base.addEventListener('pointerdown',e=>{active=true;base.setPointerCapture(e.pointerId);joy(e)});base.addEventListener('pointermove',e=>{if(active)joy(e)});function reset(){active=false;dir={x:0,y:0};knob.style.transform=''}base.addEventListener('pointerup',reset);base.addEventListener('pointercancel',reset);
+window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')dir.y=-1;if(e.key==='ArrowDown'||e.key==='s')dir.y=1;if(e.key==='ArrowLeft'||e.key==='a')dir.x=-1;if(e.key==='ArrowRight'||e.key==='d')dir.x=1});window.addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key))dir={x:0,y:0}});

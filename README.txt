@@ -1,1 +1,1 @@
-SANG LEGENDA DI UJUNG DUNIA - Pixel RPG\n\nDeploy static site: upload these files to the repository connected to Vercel. Framework: Other. Build command: empty. Output directory: .\n
+Sang Legenda — Reinkarnasi di Dunia Lain\nKontrol: joystick virtual / WASD. Bicara untuk interaksi, Attack untuk menyerang, Online Shop untuk membeli item.\nDeploy sebagai static site.\n
