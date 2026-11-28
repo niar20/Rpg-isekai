@@ -1,39 +1,8 @@
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#17251f">
-<title>Sang Legenda — Reinkarnasi</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="app">
-  <header class="topbar">
-    <div class="brand"><div class="crest">✦</div><div><b>SANG LEGENDA</b><small>REINKARNASI DI DUNIA LAIN</small></div></div>
-    <div class="heroStats"><div class="level">Lv.<b id="level">1</b></div><div class="hp"><span>HP</span><div class="bar"><i id="hpbar"></i></div><b id="hptext">100/100</b></div><div class="gold">◉ <b id="gold">40</b></div></div>
-  </header>
-  <main>
-    <section class="sceneWrap">
-      <canvas id="world" width="960" height="600"></canvas>
-      <div class="location">🌿 DESA AWAL · DATARAN HIJAU</div>
-      <div class="quest"><small>QUEST UTAMA</small><b id="questTitle">Temukan jalan hidup baru</b><span id="questDesc">Bicaralah dengan petualang di dekat alun-alun.</span></div>
-      <div class="toast" id="toast"></div>
-    </section>
-    <section class="bottom">
-      <div class="storyline"><b id="speaker">Suara misterius</b><p id="story">Kau terbangun di padang rumput asing. Ingatan kehidupan lamamu masih utuh…</p><button id="nextStory">LANJUTKAN ▸</button></div>
-      <div class="controls">
-        <div class="joystick"><div class="joyBase" id="joyBase"><div class="joyKnob" id="joyKnob"></div></div><small>GERAK</small></div>
-        <div class="actionGroup">
-          <button class="skill" id="shopBtn"><span>▣</span><small>ONLINE<br>SHOP</small></button>
-          <button class="skill" id="talkBtn"><span>✦</span><small>BICARA</small></button>
-          <button class="attack" id="attackBtn"><span>⚔</span><small>ATTACK</small></button>
-        </div>
-      </div>
-      <div class="quickbar"><button id="bagBtn">🎒 TAS</button><button id="mapBtn">🗺 PETA</button><span>Joystick untuk bergerak · BICARA untuk interaksi · ATTACK untuk menyerang</span></div>
-    </section>
-  </main>
-</div>
-<div class="modal" id="modal"><div class="panel"><button class="x" id="closeModal">×</button><h2 id="modalTitle">ONLINE SHOP</h2><p id="modalText"></p><div id="modalContent"></div></div></div>
-<script src="game.js"></script>
-</body></html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#14231d"><title>Sang Legenda — Reinkarnasi</title><link rel="stylesheet" href="style.css"></head><body>
+<div id="game">
+<header class="hud"><div class="hero"><div class="portrait">⚔</div><div><b>NTUZ</b><small>Petualang Pemula · Lv. 1</small><div class="bars"><i class="hp"><span id="hpbar"></span></i><i class="mp"><span></span></i></div></div></div><div class="resources"><span>🪙 <b id="gold">40</b></span><span>⭐ <b id="xp">0</b>/100</span></div><button id="menuBtn">☰</button></header>
+<main><section class="world"><canvas id="map" width="960" height="600"></canvas><div class="questbox"><div class="qhead">📜 QUEST UTAMA <b id="qcount">0/3</b></div><strong id="qtitle">Awal Kehidupan Kedua</strong><p id="qdesc">Temui Lina di alun-alun desa.</p><button id="questBtn">JURNAL MISI</button></div><div class="minimap"><canvas id="mini" width="140" height="100"></canvas><small>DESA AWAL</small></div><div class="notice" id="notice"></div><div class="interact" id="interact">BICARA</div></section>
+<section class="lower"><div class="dialog"><b id="speaker">Sistem</b><p id="line">Kau terbangun di dunia asing. Sebuah kehidupan baru menantimu.</p><button id="next">LANJUT ▸</button></div>
+<div class="gamecontrols"><div class="dpad"><button data-dir="up">▲</button><div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><small>GERAK</small></div><div class="actionbuttons"><button id="shop" class="round utility">🛒<small>ONLINE SHOP</small></button><button id="talk" class="round utility">💬<small>BICARA</small></button><button id="dash" class="round">➤<small>DASH</small></button><button id="attack" class="round attack">⚔<small>ATTACK</small></button></div></div>
+<footer><button id="bag">🎒 TAS</button><button id="status">👤 STATUS</button><button id="settings">⚙ KONTROL</button><span>Landscape disarankan · D-pad / WASD</span></footer></section></main></div>
+<div class="modal" id="modal"><div class="panel"><button class="close" id="close">×</button><h2 id="mtitle"></h2><div id="mbody"></div></div></div><script src="game.js"></script></body></html>

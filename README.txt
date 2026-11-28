@@ -1,1 +1,1 @@
-Sang Legenda — Reinkarnasi di Dunia Lain\nKontrol: joystick virtual / WASD. Bicara untuk interaksi, Attack untuk menyerang, Online Shop untuk membeli item.\nDeploy sebagai static site.\n
+Sang Legenda v2 - landscape mobile RPG prototype. Controls: D-pad, attack, talk, dash, online shop, bag, status, quest journal.\nArt note: map and sprites are original canvas-drawn placeholder pixel art. Replaceable with licensed sprite sheets.\nSuggested CC0 asset catalog: https://assethoard.com/free-game-assets/pixel-art\n
